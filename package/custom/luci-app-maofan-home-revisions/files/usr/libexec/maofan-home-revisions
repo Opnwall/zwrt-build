@@ -1,0 +1,84 @@
+#!/bin/sh
+set -eu
+
+root=${IPKG_INSTROOT:-}
+payload="$root/usr/share/maofan-home-revisions"
+header="$root/usr/share/ucode/luci/template/header.ut"
+suffix=-maofan-home-revisions-130
+manifest="$payload/supported.sha256"
+assets='www/luci-static/resources/maofan/dashboard.js
+www/luci-static/resources/maofan/overlays.js
+usr/share/maofan/snapshot.uc'
+
+allowed_hash() {
+	awk -v h="$1" -v p="$2" '$1 == h && $2 == p { found = 1 } END { exit !found }' "$manifest"
+}
+
+replace() {
+	local target="$2" staged
+	staged=$(mktemp "${target}.XXXXXX")
+	if ! cat "$1" > "$staged" || ! chmod 644 "$staged" || ! mv "$staged" "$target"; then
+		rm -f "$staged"
+		return 1
+	fi
+}
+
+case "$1" in
+apply)
+	test -f "$header"
+	for path in $assets; do
+		hash=$(sha256sum "$root/$path" 2>/dev/null | cut -d ' ' -f 1)
+		if ! allowed_hash "$hash" "$path"; then
+			echo "MaoFan 1.3.0 asset differs from the supported version: /$path" >&2
+			exit 1
+		fi
+	done
+	for path in $assets; do
+		if ! cmp -s "$root/$path" "$payload/revised/$path"; then
+			replace "$payload/revised/$path" "$root/$path"
+		fi
+	done
+	;;
+restore)
+	for path in $assets; do
+		if cmp -s "$root/$path" "$payload/revised/$path"; then
+			replace "$payload/original/$path" "$root/$path"
+		fi
+	done
+	;;
+*) exit 2 ;;
+esac
+
+# Some ImmortalWrt snapshots ship header.ut as precompiled ucode bytecode
+# (\x1bucb).  Text tools would corrupt the embedded NUL bytes, so skip the
+# cache-tag edit entirely on those systems; the JS payload itself is still
+# replaced above and a hard browser refresh is enough.
+esc=$(printf '\033')
+if [ -f "$header" ] && ! grep -q "$esc" "$header" 2>/dev/null; then
+	staged=$(mktemp "${header}.XXXXXX")
+	case "$1" in
+	apply)
+		# Drop cache tags left by older packages before adding this one.
+		awk -v s="$suffix" '
+			index($0, "luci.js?v=") {
+				gsub(/-maofan-home-revisions-100/, "", $0)
+				gsub(/-maofan-home-revisions-101/, "", $0)
+				gsub(/-maofan-home-revisions-120/, "", $0)
+				if (index($0, s) == 0)
+					sub(/"><\/script>/, s "\"></script>")
+			}
+			{ print }
+		' "$header" > "$staged" ;;
+	restore)
+		sed -e 's/-maofan-home-revisions-100//g' \
+		    -e 's/-maofan-home-revisions-101//g' \
+		    -e 's/-maofan-home-revisions-120//g' \
+		    -e "/\/luci.js?v=/s|$suffix||" "$header" > "$staged" ;;
+	esac
+	if cmp -s "$header" "$staged"; then
+		rm -f "$staged"
+	else
+		chmod 644 "$staged"
+		mv "$staged" "$header"
+	fi
+fi
