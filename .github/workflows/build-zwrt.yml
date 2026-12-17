@@ -1,4 +1,4 @@
-name: Build ZWRT Firmware (4 devices)
+name: Build ZWRT Firmware (5 devices)
 
 on:
   workflow_dispatch:
@@ -11,9 +11,10 @@ on:
         description: "编译成功后发布到 GitHub Release"
         type: boolean
         default: true
-  # 每周日 20:00（北京时间）自动同步 fxfall/ZWRT@next 并编译 4 台
+  # 每天 02:00（北京时间）自动同步 fxfall/ZWRT@next 并编译 5 台
+  # GitHub Actions cron 使用 UTC，北京时间 02:00 = UTC 前一日 18:00
   schedule:
-    - cron: "0 12 * * 0"
+    - cron: "0 18 * * *"
 
 permissions:
   contents: write
@@ -29,7 +30,7 @@ jobs:
 
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 5
       matrix:
         include:
           - device: star_sg350h
@@ -40,6 +41,8 @@ jobs:
             name: G7615AV5
           - device: zte_g7715v5
             name: G7715V5
+          - device: zte_g7615
+            name: G7615V1
 
     steps:
       - name: Checkout config repo
@@ -88,17 +91,18 @@ jobs:
             zwrt-ccache-${{ matrix.device }}-${{ hashFiles('configs/**', 'patches/**', 'package/**') }}-
             zwrt-ccache-${{ matrix.device }}-
 
-      - name: Install custom packages (maofan / easytier / prism cores)
+      - name: Install custom packages (maofan / easytier / prism / online-hosts)
         working-directory: zwrt
         run: |
           echo "===== 安装本地定制包 ====="
           # 猫饭主题 1.3.0（含已烘焙的 dashboard.js / overlays.js / snapshot.uc）
           mkdir -p package/maofan
           cp -a ../package/maofan/. package/maofan/
-          # easytier 2.7.1（含 init 修复）+ 猫饭主页修订包
+          # easytier 2.7.1（含 init 修复）+ 猫饭主页修订包 + 在线主机卡片
           mkdir -p package/custom
           cp -a ../package/custom/luci-app-easytier package/custom/
           cp -a ../package/custom/luci-app-maofan-home-revisions package/custom/
+          cp -a ../package/custom/luci-app-online-hosts package/custom/
           # prism 整包覆盖：内核二进制(mihomo/sing-box ZXSEC 版) + 161 文件 metacubexd UI + Makefile install 段
           rm -rf package/fxfall/luci-app-prism
           cp -a ../package/fxfall/luci-app-prism package/fxfall/
@@ -113,11 +117,13 @@ jobs:
           ls -lh package/fxfall/luci-app-prism/root/etc/prism/core/
           echo "--- UI 文件数 ---"
           find package/fxfall/luci-app-prism/root/etc/prism/ui -type f | wc -l
+          echo "--- 在线主机卡片 ---"
+          grep -E '^PKG_(NAME|VERSION)' package/custom/luci-app-online-hosts/Makefile
 
-      - name: Apply mac80211 build patch (for G7615AV5 / G7715V5 wireless)
+      - name: Apply mac80211 build patch (for G7615AV5 / G7715V5 / G7615V1 wireless)
         working-directory: zwrt
         run: |
-          # Linux 7.3.8 下 backports trace.h 的 strncpy 隐式声明修复；缺此补丁 G7615AV5 无线编译失败
+          # Linux 7.3.8 下 backports trace.h 的 strncpy 隐式声明修复；缺此补丁相关机型无线编译失败
           PATCH=package/kernel/mac80211/patches/subsys/999-mac80211-trace-string.patch
           if [ ! -f "$PATCH" ]; then
             cp ../patches/mac80211/999-mac80211-trace-string.patch "$PATCH"
@@ -144,7 +150,9 @@ jobs:
           cd zwrt
           # defconfig 会补齐依赖；acme-acmesh-dnsapi 需确保不被清掉
           make defconfig
-          grep -E '^CONFIG_PACKAGE_(acme-acmesh-dnsapi|luci-app-prism|luci-app-maofan-home-revisions|easytier)=' .config || true
+          echo "--- 关键插件校验 ---"
+          grep -E '^CONFIG_PACKAGE_(acme-acmesh-dnsapi|luci-app-prism|luci-app-maofan-home-revisions|easytier|luci-app-zte-sqm|sqm-npu-policy|luci-app-online-hosts)=' .config || true
+          echo "--- 设备符号校验 ---"
           grep -E "^CONFIG_TARGET_zte_zx279133_DEVICE_${DEVICE}=" .config
 
       - name: Download sources
@@ -173,8 +181,10 @@ jobs:
           NAME: ${{ matrix.name }}
         run: |
           mkdir -p "release/${NAME}"
-          # 只收集属于本设备的镜像与 manifest，避免 4 个 job 的共享文件(sha256sums/rootfs.cpio.gz)在 Release 中重名覆盖
-          cp -v zwrt/bin/targets/zte/zx279133/*"${DEVICE}"* "release/${NAME}/" 2>/dev/null || true
+          # 只收集属于本设备的镜像与 manifest，避免多个 job 的共享文件(sha256sums/rootfs.cpio.gz)在 Release 中重名覆盖
+          # 用 "-${DEVICE}-" / ".${DEVICE}." 精确匹配：zte_g7615 不会误收 zte_g7615av5 的产物
+          cp -v zwrt/bin/targets/zte/zx279133/*"-${DEVICE}-"* "release/${NAME}/" 2>/dev/null || true
+          cp -v zwrt/bin/targets/zte/zx279133/*".${DEVICE}.manifest" "release/${NAME}/" 2>/dev/null || true
           # 另附本设备的 sha256sums（按设备重命名，避免冲突）
           if [ -f zwrt/bin/targets/zte/zx279133/sha256sums ]; then
             cp -v zwrt/bin/targets/zte/zx279133/sha256sums "release/${NAME}/sha256sums-${DEVICE}.txt"
@@ -233,15 +243,36 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
-          name: "ZWRT 4设备固件 ${{ steps.meta.outputs.date }} (${{ steps.meta.outputs.sha }})"
+          name: "ZWRT 5设备固件 ${{ steps.meta.outputs.date }} (${{ steps.meta.outputs.sha }})"
           body: |
-            ## ZWRT 自动编译固件（4 设备）
+            ## ZWRT 自动编译固件（5 设备）
 
             - 源码：`fxfall/ZWRT@next` (${{ steps.meta.outputs.sha }})
-            - 设备：SG350H / F7005MV3 / G7615AV5 / G7715V5
-            - 插件：prism（mihomo + sing-box ZXSEC 双核）、easytier 2.7.1、猫饭主题 1.3.0（含主页修订）、ACME、DDNS、UPnP
+            - 设备：SG350H / F7005MV3 / G7615AV5 / G7715V5 / G7615V1
+            - 插件：prism（mihomo + sing-box ZXSEC 双核）、easytier 2.7.1、猫饭主题 1.3.0（含主页修订）、ZTE NPU 硬件 SQM v5、在线主机卡片 1.0.2、ACME、DDNS、UPnP
             - 每个设备目录内含 `SHA256_MANIFEST.txt`，刷机前请校验
 
-            > 固件由 GitHub Actions 自动编译，插件版本对齐本地 20261215 配置。
+            > 固件由 GitHub Actions 自动编译，插件版本对齐本地 20261215 配置。仅保留最近 3 次编译成果。
           files: release-final/*
           fail_on_unmatched_files: false
+
+      - name: Keep only latest 3 releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "===== 清理旧 Release，仅保留最近 3 次编译成果 ====="
+          # 按创建时间倒序，删掉第 4 个及以后；仅处理 zwrt- 前缀，避免误删其他 Release
+          OLD=$(gh release list --repo "$GITHUB_REPOSITORY" --limit 100 \
+            --json tagName,createdAt \
+            --jq 'map(select(.tagName | startswith("zwrt-"))) | sort_by(.createdAt) | reverse | .[3:] | .[].tagName')
+          if [ -z "$OLD" ]; then
+            echo "无需清理（Release 数量 ≤ 3）"
+          else
+            echo "$OLD" | while read -r tag; do
+              [ -z "$tag" ] && continue
+              echo "删除旧 Release: $tag"
+              gh release delete "$tag" --repo "$GITHUB_REPOSITORY" --yes --cleanup-tag || true
+            done
+          fi
+          echo "--- 当前 Release 列表 ---"
+          gh release list --repo "$GITHUB_REPOSITORY" --limit 10

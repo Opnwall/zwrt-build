@@ -1,0 +1,5 @@
+#!/bin/sh
+# Enable the online hosts card service on first boot so the overview card is
+# adopted before LuCI is first served (START=95 runs after S10boot).
+/etc/init.d/luci-online-hosts enable >/dev/null 2>&1
+exit 0

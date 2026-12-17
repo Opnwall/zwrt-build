@@ -1,0 +1,24 @@
+{
+  "luci-online-hosts": {
+    "description": "Read online primary-LAN hosts and traffic",
+    "read": {
+      "ubus": {
+        "file": [
+          "read"
+        ],
+        "luci.online-hosts": [
+          "rates",
+          "web"
+        ]
+      },
+      "file": {
+        "/tmp/luci-online-hosts/history.json": [
+          "read"
+        ]
+      },
+      "uci": [
+        "online_hosts"
+      ]
+    }
+  }
+}

@@ -1,0 +1,9 @@
+#!/usr/bin/lua
+local json=require('luci.jsonc')
+if arg[1]=='list' then print('{"rates":{"addresses":[]},"web":{}}');return end
+if arg[1]~='call' then print('{}');return end
+local method=arg[2]
+local path=method=='rates' and '/tmp/luci-online-hosts/rates.json' or method=='web' and '/tmp/luci-online-hosts/web.json'
+if not path then print('{}');return end
+local f=io.open(path);local data=f and f:read('*a') or '{}';if f then f:close() end
+print(data)
