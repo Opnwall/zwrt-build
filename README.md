@@ -25,8 +25,6 @@
 - **默认主题 Maofan**：已从默认包集移除 `luci-theme-design`（含其 Design Config 配置页），新装/升级默认进猫饭主题
 - **菜单排序**：状态/系统/服务/网络四个菜单下的二级项，按中文显示名的字数从少到多排列
 
-未打包：`wireguard`、`dae`、`istore`、`lucky`、`flowproxy`、`design`/`design-config`。
-
 ## 目录结构
 
 ```
