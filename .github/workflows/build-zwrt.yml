@@ -138,6 +138,16 @@ jobs:
           ./scripts/feeds update -a
           ./scripts/feeds install -a
 
+      - name: Set default theme to MaoFan (remove Design / design-config)
+        run: |
+          echo "===== 默认主题 design -> maofan，移除 design 主题包 ====="
+          python3 scripts/set_theme_maofan.py zwrt
+
+      - name: Sort LuCI menus by Chinese name length
+        run: |
+          echo "===== 状态/系统/服务/网络 菜单按中文名少到多排序 ====="
+          python3 scripts/sort_menus.py zwrt
+
       - name: Apply .config
         env:
           DEVICE: ${{ matrix.device }}
@@ -188,6 +198,14 @@ jobs:
           # 另附本设备的 sha256sums（按设备重命名，避免冲突）
           if [ -f zwrt/bin/targets/zte/zx279133/sha256sums ]; then
             cp -v zwrt/bin/targets/zte/zx279133/sha256sums "release/${NAME}/sha256sums-${DEVICE}.txt"
+          fi
+          # G7615V1(zte_g7615) 实际是 ZX279132 四核平台，固件名 zx279133 改为 zx279132；其他设备保持不变
+          if [ "${DEVICE}" = "zte_g7615" ]; then
+            echo "--- G7615V1: 固件名 zx279133 -> zx279132 ---"
+            for f in release/${NAME}/*zx279133*; do
+              [ -f "$f" ] || continue
+              mv -v "$f" "${f/zx279133/zx279132}"
+            done
           fi
           ls -lh "release/${NAME}/"
           # 校验产物非空（至少有 sysupgrade.bin）

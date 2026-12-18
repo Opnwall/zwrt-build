@@ -22,15 +22,19 @@
 - **ZTE NPU 硬件 SQM v5**：`luci-app-zte-sqm` 2.2.0 + `sqm-npu-policy`（上游 `package/zte/` 自带）
 - **在线主机卡片**：`luci-app-online-hosts` 1.0.2（LuCI 概览页在线主机卡片，本地定制包）
 - **UPnP**、**luci-compat**
-- 双主题：bootstrap（依赖保留）+ maofan（默认）
+- **默认主题 Maofan**：已从默认包集移除 `luci-theme-design`（含其 Design Config 配置页），新装/升级默认进猫饭主题
+- **菜单排序**：状态/系统/服务/网络四个菜单下的二级项，按中文显示名的字数从少到多排列
 
-未打包：`wireguard`、`dae`、`istore`、`lucky`、`flowproxy`。
+未打包：`wireguard`、`dae`、`istore`、`lucky`、`flowproxy`、`design`/`design-config`。
 
 ## 目录结构
 
 ```
 .
 ├── configs/                          # 5 个设备的 .config
+├── scripts/                          # 编译时定制脚本
+│   ├── set_theme_maofan.py           # 默认主题 design -> maofan，移除 design 包
+│   └── sort_menus.py                 # 四大菜单按中文名少到多排序
 ├── package/                          # 第三方定制包（编译前覆盖进 ZWRT 源码树）
 │   ├── maofan/                       # 猫饭主题 4 包（含烘焙 JS）
 │   ├── custom/
@@ -63,5 +67,6 @@ sha256sum -c SHA256_MANIFEST.txt
 - 本仓库只放配置与定制包，**不含 ZWRT 主仓源码**；每次编译由 Actions 现拉 `next` 分支。
 - 没有同步主仓的本地 replay 修改（菜单排序、hostname、dropbear 等）——固件功能以插件清单为准。
 - 唯一带入的源码补丁是 `patches/mac80211/999-mac80211-trace-string.patch`：这是 Linux 7.3.8 下编译 G7615AV5/G7715V5/G7615V1 无线驱动的必需修复，属编译兼容补丁而非功能定制。
-- G7615V1 使用上游 `zte_g7615` 设备定义（`target/linux/zte/image/pon-onus.mk`，ZX279132 四核方案），无线包由 `DEVICE_PACKAGES` 自带。产物收集用精确匹配，避免 `zte_g7615` 与 `zte_g7615av5` 混淆。
+- G7615V1 使用上游 `zte_g7615` 设备定义（`target/linux/zte/image/pon-onus.mk`，ZX279132 四核方案），无线包由 `DEVICE_PACKAGES` 自带。产物收集用精确匹配，避免 `zte_g7615` 与 `zte_g7615av5` 混淆；其固件文件名中的 `zx279133` 会改写为 `zx279132`（其他设备保持 133）。
+- 主题与菜单定制在 `Update & install feeds` 之后由 `scripts/` 下两个脚本自动完成：移植自本地主仓 replay 的主题切换（去 design/design-config、默认 maofan、mediaurlbase、缓存标记 -130），以及按中文名（取自各包 `po/zh_Hans`）字数对状态/系统/服务/网络二级菜单重排 order。
 - ⚠️ **不要在 prism 界面点「更新内核」**：会拉官方 release 覆盖掉内置 ZXSEC 版，丢失 ZX279133 硬件加密加速。
