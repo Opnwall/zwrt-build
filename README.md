@@ -1,4 +1,4 @@
-# ZWRT 自动编译固件（5 设备）
+# ZWRT 自动编译固件（6 设备）
 
 基于 [fxfall/ZWRT `next` 分支](https://github.com/fxfall/ZWRT) + [Issue #269 教程](https://github.com/fxfall/ZWRT/issues/269) 的 GitHub Actions 自动编译仓库。
 
@@ -11,6 +11,7 @@
 | G7615AV5 | `configs/zte_g7615av5.config` | `zte_g7615av5` |
 | G7715V5 | `configs/zte_g7715v5.config` | `zte_g7715v5` |
 | G7615V1 | `configs/zte_g7615.config` | `zte_g7615`（ZX279132 四核方案，带 MT7916 无线） |
+| HX5-FM1Pro | `configs/zte_hx5_fm1pro.config` | `zte_hx5_fm1pro`（ZX279132 四核方案，Wi-Fi 6 MT7916，中移 FTTR） |
 
 ## 固件内容（对齐本地 20261215 配置）
 
@@ -21,6 +22,8 @@
 - **DDNS**：含 Cloudflare API v4
 - **ZTE NPU 硬件 SQM v5**：`luci-app-zte-sqm` 2.2.0 + `sqm-npu-policy`（上游 `package/zte/` 自带）
 - **在线主机卡片**：`luci-app-online-hosts` 1.0.2（LuCI 概览页在线主机卡片，本地定制包）
+- **ZMesh 跨平台组网**：`luci-app-zmesh` + `zmeshd` + `zmesh-ctl` + 中文语言包（EasyMesh / FTTR / 漫游协同的 Mesh 主控中心）
+- **CPU 调频**：`cpufreq` + `luci-app-cpufreq` + 中文语言包（Cortex-A53 动态调频）
 - **UPnP**、**luci-compat**
 - **默认主题 Maofan**：已从默认包集移除 `luci-theme-design`（含其 Design Config 配置页），新装/升级默认进猫饭主题
 - **菜单排序**：状态/系统/服务/网络四个菜单下的二级项，按中文显示名的字数从少到多排列
@@ -29,7 +32,7 @@
 
 ```
 .
-├── configs/                          # 5 个设备的 .config
+├── configs/                          # 6 个设备的 .config
 ├── scripts/                          # 编译时定制脚本
 │   ├── set_theme_maofan.py           # 默认主题 design -> maofan，移除 design 包
 │   └── sort_menus.py                 # 四大菜单按中文名少到多排序
@@ -46,10 +49,10 @@
 
 ## 如何编译
 
-1. 打开本仓库 **Actions** → 左侧选择 **Build ZWRT Firmware (5 devices)** → **Run workflow**。
+1. 打开本仓库 **Actions** → 左侧选择 **Build ZWRT Firmware (6 devices)** → **Run workflow**。
    - `enable_ccache`：首次建缓存约 45–90 分钟，之后通常 15–25 分钟。
    - `publish_release`：是否发布到 Releases。
-2. 工作流用 `matrix` **并行编译 5 台设备**，每台独立 ccache 缓存。
+2. 工作流用 `matrix` **并行编译 6 台设备**，每台独立 ccache 缓存。
 3. 编译完成后到 **Releases** 下载对应设备的固件，每个设备目录内含 `SHA256_MANIFEST.txt`。
 
 工作流也配置了**每天 02:00（北京时间）自动编译**（cron `0 18 * * *`，UTC），会自动同步 `fxfall/ZWRT@next` 最新代码。**Releases 只保留最近 3 次编译成果**，更早的会自动清理。
@@ -64,7 +67,8 @@ sha256sum -c SHA256_MANIFEST.txt
 
 - 本仓库只放配置与定制包，**不含 ZWRT 主仓源码**；每次编译由 Actions 现拉 `next` 分支。
 - 没有同步主仓的本地 replay 修改（菜单排序、hostname、dropbear 等）——固件功能以插件清单为准。
-- 唯一带入的源码补丁是 `patches/mac80211/999-mac80211-trace-string.patch`：这是 Linux 7.3.8 下编译 G7615AV5/G7715V5/G7615V1 无线驱动的必需修复，属编译兼容补丁而非功能定制。
-- G7615V1 使用上游 `zte_g7615` 设备定义（`target/linux/zte/image/pon-onus.mk`，ZX279132 四核方案），无线包由 `DEVICE_PACKAGES` 自带。产物收集用精确匹配，避免 `zte_g7615` 与 `zte_g7615av5` 混淆；其固件文件名中的 `zx279133` 会改写为 `zx279132`（其他设备保持 133）。
+- 唯一带入的源码补丁是 `patches/mac80211/999-mac80211-trace-string.patch`：这是 Linux 7.3.8 下编译 G7615AV5/G7715V5/G7615V1/HX5-FM1Pro 无线驱动的必需修复，属编译兼容补丁而非功能定制。
+- G7615V1 使用上游 `zte_g7615` 设备定义（`target/linux/zte/image/pon-onus.mk`，ZX279132 四核方案），HX5-FM1Pro 使用上游 `zte_hx5_fm1pro`（`image/boards/community/zte_hx5_fm1pro.mk`，同为 ZX279132 四核、Wi-Fi 6 MT7916），两者无线包由 `DEVICE_PACKAGES` 自带。产物收集用精确匹配，避免 `zte_g7615` 与 `zte_g7615av5` 混淆；这两台 ZX279132 机型的固件文件名中的 `zx279133` 会改写为 `zx279132`（其他设备保持 133）。
+- HX5-FM1Pro 是中移 FTTR 主光猫，原厂引导验签无法直接启动 ZWRT FIT，需配合 BootWeb 或第三方引导器；上游标注为「部分可用」（10G-EPON 冷启、Wi-Fi 供电控制已验证）。刷机前请阅读上游 `docs/flashing/README.md`。
 - 主题与菜单定制在 `Update & install feeds` 之后由 `scripts/` 下两个脚本自动完成：移植自本地主仓 replay 的主题切换（去 design/design-config、默认 maofan、mediaurlbase、缓存标记 -130），以及按中文名（取自各包 `po/zh_Hans`）字数对状态/系统/服务/网络二级菜单重排 order。
 - ⚠️ **不要在 prism 界面点「更新内核」**：会拉官方 release 覆盖掉内置 ZXSEC 版，丢失 ZX279133 硬件加密加速。

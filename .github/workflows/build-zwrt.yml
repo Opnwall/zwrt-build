@@ -1,4 +1,4 @@
-name: Build ZWRT Firmware (5 devices)
+name: Build ZWRT Firmware (6 devices)
 
 on:
   workflow_dispatch:
@@ -11,7 +11,7 @@ on:
         description: "编译成功后发布到 GitHub Release"
         type: boolean
         default: true
-  # 每天 02:00（北京时间）自动同步 fxfall/ZWRT@next 并编译 5 台
+  # 每天 02:00（北京时间）自动同步 fxfall/ZWRT@next 并编译 6 台
   # GitHub Actions cron 使用 UTC，北京时间 02:00 = UTC 前一日 18:00
   schedule:
     - cron: "0 18 * * *"
@@ -30,7 +30,7 @@ jobs:
 
     strategy:
       fail-fast: false
-      max-parallel: 5
+      max-parallel: 6
       matrix:
         include:
           - device: star_sg350h
@@ -43,6 +43,8 @@ jobs:
             name: G7715V5
           - device: zte_g7615
             name: G7615V1
+          - device: zte_hx5_fm1pro
+            name: HX5-FM1Pro
 
     steps:
       - name: Checkout config repo
@@ -120,7 +122,7 @@ jobs:
           echo "--- 在线主机卡片 ---"
           grep -E '^PKG_(NAME|VERSION)' package/custom/luci-app-online-hosts/Makefile
 
-      - name: Apply mac80211 build patch (for G7615AV5 / G7715V5 / G7615V1 wireless)
+      - name: Apply mac80211 build patch (for G7615AV5 / G7715V5 / G7615V1 / HX5-FM1Pro wireless)
         working-directory: zwrt
         run: |
           # Linux 7.3.8 下 backports trace.h 的 strncpy 隐式声明修复；缺此补丁相关机型无线编译失败
@@ -161,7 +163,7 @@ jobs:
           # defconfig 会补齐依赖；acme-acmesh-dnsapi 需确保不被清掉
           make defconfig
           echo "--- 关键插件校验 ---"
-          grep -E '^CONFIG_PACKAGE_(acme-acmesh-dnsapi|luci-app-prism|luci-app-maofan-home-revisions|easytier|luci-app-zte-sqm|sqm-npu-policy|luci-app-online-hosts)=' .config || true
+          grep -E '^CONFIG_PACKAGE_(acme-acmesh-dnsapi|luci-app-prism|luci-app-maofan-home-revisions|easytier|luci-app-zte-sqm|sqm-npu-policy|luci-app-online-hosts|luci-app-zmesh|zmeshd|zmesh-ctl|cpufreq|luci-app-cpufreq)=' .config || true
           echo "--- 设备符号校验 ---"
           grep -E "^CONFIG_TARGET_zte_zx279133_DEVICE_${DEVICE}=" .config
 
@@ -199,9 +201,10 @@ jobs:
           if [ -f zwrt/bin/targets/zte/zx279133/sha256sums ]; then
             cp -v zwrt/bin/targets/zte/zx279133/sha256sums "release/${NAME}/sha256sums-${DEVICE}.txt"
           fi
-          # G7615V1(zte_g7615) 实际是 ZX279132 四核平台，固件名 zx279133 改为 zx279132；其他设备保持不变
-          if [ "${DEVICE}" = "zte_g7615" ]; then
-            echo "--- G7615V1: 固件名 zx279133 -> zx279132 ---"
+          # G7615V1(zte_g7615) 与 HX5-FM1Pro(zte_hx5_fm1pro) 都是 ZX279132 四核平台，
+          # 固件名 zx279133 改为 zx279132；其他设备保持不变
+          if [ "${DEVICE}" = "zte_g7615" ] || [ "${DEVICE}" = "zte_hx5_fm1pro" ]; then
+            echo "--- ${NAME}: 固件名 zx279133 -> zx279132 ---"
             for f in release/${NAME}/*zx279133*; do
               [ -f "$f" ] || continue
               mv -v "$f" "${f/zx279133/zx279132}"
@@ -261,13 +264,13 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ steps.meta.outputs.tag }}
-          name: "ZWRT 5设备固件 ${{ steps.meta.outputs.date }} (${{ steps.meta.outputs.sha }})"
+          name: "ZWRT 6设备固件 ${{ steps.meta.outputs.date }} (${{ steps.meta.outputs.sha }})"
           body: |
-            ## ZWRT 自动编译固件（5 设备）
+            ## ZWRT 自动编译固件（6 设备）
 
             - 源码：`fxfall/ZWRT@next` (${{ steps.meta.outputs.sha }})
-            - 设备：SG350H / F7005MV3 / G7615AV5 / G7715V5 / G7615V1
-            - 插件：prism（mihomo + sing-box ZXSEC 双核）、easytier 2.7.1、猫饭主题 1.3.0（含主页修订）、ZTE NPU 硬件 SQM v5、在线主机卡片 1.0.2、ACME、DDNS、UPnP
+            - 设备：SG350H / F7005MV3 / G7615AV5 / G7715V5 / G7615V1 / HX5-FM1Pro
+            - 插件：prism（mihomo + sing-box ZXSEC 双核）、easytier 2.7.1、猫饭主题 1.3.0（含主页修订）、ZTE NPU 硬件 SQM v5、在线主机卡片 1.0.2、ZMesh 跨平台组网、CPU 调频、ACME、DDNS、UPnP
             - 每个设备目录内含 `SHA256_MANIFEST.txt`，刷机前请校验
 
             > 固件由 GitHub Actions 自动编译，插件版本对齐本地 20261215 配置。仅保留最近 3 次编译成果。
