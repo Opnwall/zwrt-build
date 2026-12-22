@@ -124,6 +124,11 @@ def check_ubi(root, tmp):
             require(num(r[:4]) == 0, "extra volume")
     sq = tmp / "root.sq"
     sq.write_bytes(b"".join(blocks[i] for i in range(len(blocks))))
+    roaming = run("unsquashfs", "-cat", sq, "etc/uci-defaults/99-zz-hx5-roaming")
+    for marker in ("zte,hx5-fm1pro", "radio0 radio1", "ieee80211k", "rrm_neighbor_report",
+                   "rrm_beacon_report", "bss_transition", 'ieee80211r" 0', "zmesh.global.roam_11r=0"):
+        require(marker in roaming, "missing HX5 roaming default: " + marker)
+    subprocess.run(["sh", "-n"], input=roaming, text=True, check=True)
     for path, marker in [("lib/upgrade/platform.sh", "hx5_check_package"),
                          ("sbin/sysupgrade", "hx5_keep_data"),
                          ("lib/preinit/05_zte_ubi_overlay_prepare", "zte_prepare_dedicated_overlay_mtd")]:
