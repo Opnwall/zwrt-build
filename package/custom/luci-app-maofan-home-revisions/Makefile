@@ -1,7 +1,7 @@
 include $(TOPDIR)/rules.mk
 
 PKG_NAME:=luci-app-maofan-home-revisions
-PKG_VERSION:=1.3.0
+PKG_VERSION:=1.3.2
 PKG_RELEASE:=1
 PKG_LICENSE:=Apache-2.0
 PKG_LICENSE_FILES:=
@@ -14,13 +14,13 @@ define Package/luci-app-maofan-home-revisions
   SECTION:=luci
   CATEGORY:=LuCI
   SUBMENU:=3. Applications
-  TITLE:=MaoFan 1.2.0 dashboard device icons and system log shortcut
+  TITLE:=MaoFan 1.3.2 dashboard OUI icons, log shortcut and storage fallback
   DEPENDS:=+luci-base +rpcd +luci-app-maofan +luci-theme-maofan
 endef
 
 define Package/luci-app-maofan-home-revisions/description
 Homepage client list and device details show vendor icons with an offline OUI DB.
-System log shortcut stays reachable via the Maofan dashboard fallback.
+System log shortcut and storage fallback stay reachable for MaoFan 1.3.2.
 endef
 
 define Build/Compile
@@ -37,18 +37,18 @@ root=$${IPKG_INSTROOT:-}
 test -f "$$root/usr/share/ucode/luci/template/header.ut" || { echo "MaoFan requires ucode LuCI" >&2; exit 1; }
 hash=$$(sha256sum "$$root/www/luci-static/resources/maofan/dashboard.js" 2>/dev/null | cut -d " " -f 1)
 case "$$hash" in
-7e440b85d731105e1974814c7e3d3b18dc10a6bc791f20898ef0219ed385ebd5|69ad03379647f8713876738cea0608496a6503c983398d16be27b51060b37408) ;;
-*) echo "Install MaoFan v1.3.0 (721ab75) first. Unsupported asset: /www/luci-static/resources/maofan/dashboard.js" >&2; exit 1 ;;
+b634231df3eb5845412cc7c092c42f65c3c6b76e6accdfe61b2a4b2a98c80759|bfd93b0ddeb11638236c3856ac3287627f6e3d5075433cf0ad2257f22f437c5b) ;;
+*) echo "Install MaoFan v1.3.2 (b462e42b) first. Unsupported asset: /www/luci-static/resources/maofan/dashboard.js" >&2; exit 1 ;;
 esac
 hash=$$(sha256sum "$$root/www/luci-static/resources/maofan/overlays.js" 2>/dev/null | cut -d " " -f 1)
 case "$$hash" in
-37c1e758454bb7cd0370be242d1d6e6ee905c90a486f7f3025cbc9e207d1b677|688978f57fd0793f039225ac295cbdad7ec366c142463b7b4545a0c7449a6bff) ;;
-*) echo "Install MaoFan v1.3.0 (721ab75) first. Unsupported asset: /www/luci-static/resources/maofan/overlays.js" >&2; exit 1 ;;
+54c0bbe1d6f1455b0bbb8499b1cbd5194bc245fc93ca89b30ced651060b6daee|33d5bdc45169f4e067894d844f5a493d38be698a9cc179c32991f1cdff249ae4) ;;
+*) echo "Install MaoFan v1.3.2 (b462e42b) first. Unsupported asset: /www/luci-static/resources/maofan/overlays.js" >&2; exit 1 ;;
 esac
 hash=$$(sha256sum "$$root/usr/share/maofan/snapshot.uc" 2>/dev/null | cut -d " " -f 1)
 case "$$hash" in
-69858f10b54a697274d08f162b314d38f1c22a22050a2987a9a6adfd42ebf03d|2dc5a3d16fca82e0ac009290ade3b69386301c45d697f5a8444a7829308061e2) ;;
-*) echo "Install MaoFan v1.3.0 (721ab75) first. Unsupported asset: /usr/share/maofan/snapshot.uc" >&2; exit 1 ;;
+b094197ff6cf0beaadaa40cd4abb580d91fe4477f4cf05744963c3cb9c0d517c|1779ed3691d375586dd3e4e05ac14aabf3af800b851fff26fc05b3f9e260a254) ;;
+*) echo "Install MaoFan v1.3.2 (b462e42b) first. Unsupported asset: /usr/share/maofan/snapshot.uc" >&2; exit 1 ;;
 esac
 endef
 

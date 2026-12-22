@@ -17,7 +17,7 @@
 
 - **prism**：mihomo `v1.19.34-zxsec.5` + sing-box `v1.14.8-zxsec.2` 双核（均为 ZTE ZXSEC 硬件加速版），预置 metacubexd UI（161 文件，免联网）
 - **easytier**：2.7.1（版本锁定 + init 修复）
-- **猫饭主题**：1.3.0（上游 v1.3.0 + 本地烘焙 dashboard.js / overlays.js / snapshot.uc 修订、主页修订包、45 SVG OUI）
+- **猫饭主题**：1.3.2（上游 v1.3.2 `b462e42b` 原版 + `luci-app-maofan-home-revisions` 1.3.2 修订包：OUI 厂商图标、系统日志快捷入口兜底、存储兜底、52 SVG OUI）
 - **ACME**：含 DNS-01 / Cloudflare 泛域名
 - **DDNS**：含 Cloudflare API v4
 - **ZTE NPU 硬件 SQM v5**：`luci-app-zte-sqm` 2.2.0 + `sqm-npu-policy`（上游 `package/zte/` 自带）
@@ -37,13 +37,12 @@
 │   ├── set_theme_maofan.py           # 默认主题 design -> maofan，移除 design 包
 │   └── sort_menus.py                 # 四大菜单按中文名少到多排序
 ├── package/                          # 第三方定制包（编译前覆盖进 ZWRT 源码树）
-│   ├── maofan/                       # 猫饭主题 4 包（含烘焙 JS）
+│   ├── maofan/                       # 猫饭主题 1.3.2 四包（上游原版）
 │   ├── custom/
 │   │   ├── luci-app-easytier/        # easytier 2.7.1 + init 修复
-│   │   ├── luci-app-maofan-home-revisions/
+│   │   ├── luci-app-maofan-home-revisions/  # 1.3.2 主页修订（OUI 图标 / 日志 / 存储兜底）
 │   │   └── luci-app-online-hosts/    # 在线主机卡片 1.0.2
 │   └── fxfall/luci-app-prism/        # prism 整包（内核二进制 + UI + Makefile）
-├── patches/mac80211/                 # Linux 7.3.8 编译必需补丁
 ├── .github/workflows/build-zwrt.yml  # matrix 编译工作流
 ```
 
@@ -67,8 +66,8 @@ sha256sum -c SHA256_MANIFEST.txt
 
 - 本仓库只放配置与定制包，**不含 ZWRT 主仓源码**；每次编译由 Actions 现拉 `next` 分支。
 - 没有同步主仓的本地 replay 修改（菜单排序、hostname、dropbear 等）——固件功能以插件清单为准。
-- 唯一带入的源码补丁是 `patches/mac80211/999-mac80211-trace-string.patch`：这是 Linux 7.3.8 下编译 G7615AV5/G7715V5/G7615V1/HX5-FM1Pro 无线驱动的必需修复，属编译兼容补丁而非功能定制。
+- 不额外打 mac80211 源码补丁：上游 `build/420-linux-7.3-compat.patch` 已包含 Linux 7.3 下 `trace.h` 的 `strscpy_pad` 修复（早期针对 backports-6.18.55 的本地 `999-mac80211-trace-string.patch` 在 6.18.67 上会冲突，已移除）。
 - G7615V1 使用上游 `zte_g7615` 设备定义（`target/linux/zte/image/pon-onus.mk`，ZX279132 四核方案），HX5-FM1Pro 使用上游 `zte_hx5_fm1pro`（`image/boards/community/zte_hx5_fm1pro.mk`，同为 ZX279132 四核、Wi-Fi 6 MT7916），两者无线包由 `DEVICE_PACKAGES` 自带。产物收集用精确匹配，避免 `zte_g7615` 与 `zte_g7615av5` 混淆；这两台 ZX279132 机型的固件文件名中的 `zx279133` 会改写为 `zx279132`（其他设备保持 133）。
 - HX5-FM1Pro 是中移 FTTR 主光猫，原厂引导验签无法直接启动 ZWRT FIT，需配合 BootWeb 或第三方引导器；上游标注为「部分可用」（10G-EPON 冷启、Wi-Fi 供电控制已验证）。刷机前请阅读上游 `docs/flashing/README.md`。
-- 主题与菜单定制在 `Update & install feeds` 之后由 `scripts/` 下两个脚本自动完成：移植自本地主仓 replay 的主题切换（去 design/design-config、默认 maofan、mediaurlbase、缓存标记 -130），以及按中文名（取自各包 `po/zh_Hans`）字数对状态/系统/服务/网络二级菜单重排 order。
+- 主题与菜单定制在 `Update & install feeds` 之后由 `scripts/` 下两个脚本自动完成：移植自本地主仓 replay 的主题切换（去 design/design-config、默认 maofan、mediaurlbase、缓存标记 -132），以及按中文名（取自各包 `po/zh_Hans`）字数对状态/系统/服务/网络二级菜单重排 order。
 - ⚠️ **不要在 prism 界面点「更新内核」**：会拉官方 release 覆盖掉内置 ZXSEC 版，丢失 ZX279133 硬件加密加速。

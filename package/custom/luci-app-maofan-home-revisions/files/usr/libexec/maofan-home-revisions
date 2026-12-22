@@ -4,7 +4,7 @@ set -eu
 root=${IPKG_INSTROOT:-}
 payload="$root/usr/share/maofan-home-revisions"
 header="$root/usr/share/ucode/luci/template/header.ut"
-suffix=-maofan-home-revisions-130
+suffix=-maofan-home-revisions-132
 manifest="$payload/supported.sha256"
 assets='www/luci-static/resources/maofan/dashboard.js
 www/luci-static/resources/maofan/overlays.js
@@ -29,7 +29,7 @@ apply)
 	for path in $assets; do
 		hash=$(sha256sum "$root/$path" 2>/dev/null | cut -d ' ' -f 1)
 		if ! allowed_hash "$hash" "$path"; then
-			echo "MaoFan 1.3.0 asset differs from the supported version: /$path" >&2
+			echo "MaoFan 1.3.2 asset differs from the supported version: /$path" >&2
 			exit 1
 		fi
 	done
@@ -64,6 +64,7 @@ if [ -f "$header" ] && ! grep -q "$esc" "$header" 2>/dev/null; then
 				gsub(/-maofan-home-revisions-100/, "", $0)
 				gsub(/-maofan-home-revisions-101/, "", $0)
 				gsub(/-maofan-home-revisions-120/, "", $0)
+			gsub(/-maofan-home-revisions-130/, "", $0)
 				if (index($0, s) == 0)
 					sub(/"><\/script>/, s "\"></script>")
 			}
@@ -72,7 +73,7 @@ if [ -f "$header" ] && ! grep -q "$esc" "$header" 2>/dev/null; then
 	restore)
 		sed -e 's/-maofan-home-revisions-100//g' \
 		    -e 's/-maofan-home-revisions-101//g' \
-		    -e 's/-maofan-home-revisions-120//g' \
+		    -e 's/-maofan-home-revisions-120//g' -e 's/-maofan-home-revisions-130//g' \
 		    -e "/\/luci.js?v=/s|$suffix||" "$header" > "$staged" ;;
 	esac
 	if cmp -s "$header" "$staged"; then

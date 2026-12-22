@@ -88,16 +88,16 @@ jobs:
           path: |
             zwrt/.ccache
             zwrt/dl
-          key: zwrt-ccache-${{ matrix.device }}-${{ hashFiles('configs/**', 'patches/**', 'package/**') }}-${{ github.run_id }}
+          key: zwrt-ccache-${{ matrix.device }}-${{ hashFiles('configs/**', 'package/**', 'scripts/**') }}-${{ github.run_id }}
           restore-keys: |
-            zwrt-ccache-${{ matrix.device }}-${{ hashFiles('configs/**', 'patches/**', 'package/**') }}-
+            zwrt-ccache-${{ matrix.device }}-${{ hashFiles('configs/**', 'package/**', 'scripts/**') }}-
             zwrt-ccache-${{ matrix.device }}-
 
       - name: Install custom packages (maofan / easytier / prism / online-hosts)
         working-directory: zwrt
         run: |
           echo "===== 安装本地定制包 ====="
-          # 猫饭主题 1.3.0（含已烘焙的 dashboard.js / overlays.js / snapshot.uc）
+          # 猫饭主题 1.3.2（上游 b462e42b 原版；home-revisions 在 postinst 应用本地修订）
           mkdir -p package/maofan
           cp -a ../package/maofan/. package/maofan/
           # easytier 2.7.1（含 init 修复）+ 猫饭主页修订包 + 在线主机卡片
@@ -111,7 +111,7 @@ jobs:
           # 校验关键文件
           echo "--- 内核版本 ---"
           grep -i VERSION ../package/custom/luci-app-easytier/version.mk
-          echo "--- 主题 JS 哈希 ---"
+          echo "--- 主题 JS 哈希（应为上游 1.3.2 原版，与 home-revisions supported.sha256 对应）---"
           sha256sum package/maofan/luci-app-maofan/htdocs/luci-static/resources/maofan/dashboard.js \
                     package/maofan/luci-app-maofan/htdocs/luci-static/resources/maofan/overlays.js \
                     package/maofan/maofan-data/root/usr/share/maofan/snapshot.uc
@@ -121,18 +121,6 @@ jobs:
           find package/fxfall/luci-app-prism/root/etc/prism/ui -type f | wc -l
           echo "--- 在线主机卡片 ---"
           grep -E '^PKG_(NAME|VERSION)' package/custom/luci-app-online-hosts/Makefile
-
-      - name: Apply mac80211 build patch (for G7615AV5 / G7715V5 / G7615V1 / HX5-FM1Pro wireless)
-        working-directory: zwrt
-        run: |
-          # Linux 7.3.8 下 backports trace.h 的 strncpy 隐式声明修复；缺此补丁相关机型无线编译失败
-          PATCH=package/kernel/mac80211/patches/subsys/999-mac80211-trace-string.patch
-          if [ ! -f "$PATCH" ]; then
-            cp ../patches/mac80211/999-mac80211-trace-string.patch "$PATCH"
-            echo "已应用补丁: $PATCH"
-          else
-            echo "上游已含同名补丁，跳过"
-          fi
 
       - name: Update & install feeds
         working-directory: zwrt
@@ -270,7 +258,7 @@ jobs:
 
             - 源码：`fxfall/ZWRT@next` (${{ steps.meta.outputs.sha }})
             - 设备：SG350H / F7005MV3 / G7615AV5 / G7715V5 / G7615V1 / HX5-FM1Pro
-            - 插件：prism（mihomo + sing-box ZXSEC 双核）、easytier 2.7.1、猫饭主题 1.3.0（含主页修订）、ZTE NPU 硬件 SQM v5、在线主机卡片 1.0.2、ZMesh 跨平台组网、CPU 调频、ACME、DDNS、UPnP
+            - 插件：prism（mihomo + sing-box ZXSEC 双核）、easytier 2.7.1、猫饭主题 1.3.2（含主页修订）、ZTE NPU 硬件 SQM v5、在线主机卡片 1.0.2、ZMesh 跨平台组网、CPU 调频、ACME、DDNS、UPnP
             - 每个设备目录内含 `SHA256_MANIFEST.txt`，刷机前请校验
 
             > 固件由 GitHub Actions 自动编译，插件版本对齐本地 20261215 配置。仅保留最近 3 次编译成果。

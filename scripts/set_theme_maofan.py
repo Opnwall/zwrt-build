@@ -87,21 +87,29 @@ if os.path.exists(os.path.join(ROOT, p)):
 else:
     print("  luci config 不存在, 跳过")
 
-# 5. header.ut 缓存标记（猫饭主页修订依赖）
+# 5. header.ut 缓存标记（猫饭 1.3.2 主页修订依赖）
 print("[5] header.ut 缓存标记")
 p = 'feeds/luci/modules/luci-base/ucode/template/header.ut'
-if os.path.exists(os.path.join(ROOT, p)):
-    s = read(p)
-    if 'maofan-home-revisions-130' in s:
-        print("  已应用, 跳过")
+fp = os.path.join(ROOT, p)
+if os.path.exists(fp):
+    with open(fp, 'rb') as f:
+        raw = f.read()
+    # ucode 预编译字节码含 ESC 字节，文本改写会破坏模板导致 LuCI 500
+    if b'\x1b' in raw:
+        print("  预编译 ucode 字节码模板，跳过（JS 由 home-revisions 安装脚本替换）")
     else:
-        m = re.search(r'(luci\.js\?v=[^"<]+)', s)
-        if m:
-            s = s[:m.end(1)] + '-maofan-home-revisions-130' + s[m.end(1):]
-            write(p, s)
-            print("  已加 -maofan-home-revisions-130")
+        s = raw.decode('utf-8')
+        if 'maofan-home-revisions-132' in s:
+            print("  已应用, 跳过")
         else:
-            print("  未找到 luci.js?v= 锚点, 跳过")
+            s = re.sub(r'-maofan-home-revisions-(100|101|120|130)', '', s)
+            m = re.search(r'(luci\.js\?v=[^"<]+)', s)
+            if m:
+                s = s[:m.end(1)] + '-maofan-home-revisions-132' + s[m.end(1):]
+                write(p, s)
+                print("  已加 -maofan-home-revisions-132")
+            else:
+                print("  未找到 luci.js?v= 锚点, 跳过")
 else:
     print("  header.ut 不存在, 跳过")
 
