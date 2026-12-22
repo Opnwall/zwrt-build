@@ -152,6 +152,8 @@ jobs:
           make defconfig
           echo "--- 关键插件校验 ---"
           grep -E '^CONFIG_PACKAGE_(acme-acmesh-dnsapi|luci-app-prism|luci-app-maofan-home-revisions|easytier|luci-app-zte-sqm|sqm-npu-policy|luci-app-online-hosts|luci-app-zmesh|zmeshd|zmesh-ctl|cpufreq|luci-app-cpufreq)=' .config || true
+          echo "--- 中文语言包校验（ACME / DDNS / UPnP）---"
+          grep -E '^CONFIG_PACKAGE_luci-i18n-(acme|ddns|upnp)-zh-cn=' .config || true
           echo "--- 设备符号校验 ---"
           grep -E "^CONFIG_TARGET_zte_zx279133_DEVICE_${DEVICE}=" .config
 

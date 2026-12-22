@@ -18,15 +18,15 @@
 - **prism**：mihomo `v1.19.34-zxsec.5` + sing-box `v1.14.8-zxsec.2` 双核（均为 ZTE ZXSEC 硬件加速版），预置 metacubexd UI（161 文件，免联网）
 - **easytier**：2.7.1（版本锁定 + init 修复）
 - **猫饭主题**：1.3.2（上游 v1.3.2 `b462e42b` 原版 + `luci-app-maofan-home-revisions` 1.3.2 修订包：OUI 厂商图标、系统日志快捷入口兜底、存储兜底、52 SVG OUI）
-- **ACME**：含 DNS-01 / Cloudflare 泛域名
-- **DDNS**：含 Cloudflare API v4
+- **ACME**：含 DNS-01 / Cloudflare 泛域名 + 中文语言包（`luci-i18n-acme-zh-cn`）
+- **DDNS**：含 Cloudflare API v4 + 中文语言包（`luci-i18n-ddns-zh-cn`）
 - **ZTE NPU 硬件 SQM v5**：`luci-app-zte-sqm` 2.2.0 + `sqm-npu-policy`（上游 `package/zte/` 自带）
 - **在线主机卡片**：`luci-app-online-hosts` 1.0.2（LuCI 概览页在线主机卡片，本地定制包）
 - **ZMesh 跨平台组网**：`luci-app-zmesh` + `zmeshd` + `zmesh-ctl` + 中文语言包（EasyMesh / FTTR / 漫游协同的 Mesh 主控中心）
 - **CPU 调频**：`cpufreq` + `luci-app-cpufreq` + 中文语言包（Cortex-A53 动态调频）
-- **UPnP**、**luci-compat**
+- **UPnP**：含中文语言包（`luci-i18n-upnp-zh-cn`）、**luci-compat**
 - **默认主题 Maofan**：已从默认包集移除 `luci-theme-design`（含其 Design Config 配置页），新装/升级默认进猫饭主题
-- **菜单排序**：状态/系统/服务/网络四个菜单下的二级项，按中文显示名的字数从少到多排列
+- **菜单排序**：状态/系统/服务/网络四个菜单下的二级项，按中文显示名的字数从少到多排列；特例：系统菜单下「LED 配置」强制排在「计划任务」之后
 
 ## 目录结构
 
@@ -69,5 +69,5 @@ sha256sum -c SHA256_MANIFEST.txt
 - 不额外打 mac80211 源码补丁：上游 `build/420-linux-7.3-compat.patch` 已包含 Linux 7.3 下 `trace.h` 的 `strscpy_pad` 修复（早期针对 backports-6.18.55 的本地 `999-mac80211-trace-string.patch` 在 6.18.67 上会冲突，已移除）。
 - G7615V1 使用上游 `zte_g7615` 设备定义（`target/linux/zte/image/pon-onus.mk`，ZX279132 四核方案），HX5-FM1Pro 使用上游 `zte_hx5_fm1pro`（`image/boards/community/zte_hx5_fm1pro.mk`，同为 ZX279132 四核、Wi-Fi 6 MT7916），两者无线包由 `DEVICE_PACKAGES` 自带。产物收集用精确匹配，避免 `zte_g7615` 与 `zte_g7615av5` 混淆；这两台 ZX279132 机型的固件文件名中的 `zx279133` 会改写为 `zx279132`（其他设备保持 133）。
 - HX5-FM1Pro 是中移 FTTR 主光猫，原厂引导验签无法直接启动 ZWRT FIT，需配合 BootWeb 或第三方引导器；上游标注为「部分可用」（10G-EPON 冷启、Wi-Fi 供电控制已验证）。刷机前请阅读上游 `docs/flashing/README.md`。
-- 主题与菜单定制在 `Update & install feeds` 之后由 `scripts/` 下两个脚本自动完成：移植自本地主仓 replay 的主题切换（去 design/design-config、默认 maofan、mediaurlbase、缓存标记 -132），以及按中文名（取自各包 `po/zh_Hans`）字数对状态/系统/服务/网络二级菜单重排 order。
+- 主题与菜单定制在 `Update & install feeds` 之后由 `scripts/` 下两个脚本自动完成：移植自本地主仓 replay 的主题切换（去 design/design-config、默认 maofan、mediaurlbase、缓存标记 -132），以及按中文名（取自各包 `po/zh_Hans`）字数对状态/系统/服务/网络二级菜单重排 order（系统菜单下「LED 配置」强制排到「计划任务」之后）。
 - ⚠️ **不要在 prism 界面点「更新内核」**：会拉官方 release 覆盖掉内置 ZXSEC 版，丢失 ZX279133 硬件加密加速。

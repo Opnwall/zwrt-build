@@ -6,6 +6,7 @@
 - 字数 = 中文字符个数；纯英文项排在有中文的项之后，再按英文长度排
 - 跨所有 menu.d/*.json 收集二级项，按字数升序统一分配 order，再回写各文件
 - 只改 4 个一级菜单下的二级项 (admin/<top>/<name>)，不动三级及以下
+- 特例：系统菜单下「LED 配置」强制排在「计划任务」之后（不随字数升序）
 """
 import json, glob, re, os, sys
 
@@ -77,6 +78,15 @@ def main():
     total_changed = 0
     for top in TOPS:
         items = sorted(by_top[top], key=lambda e: (e['sortkey'], e['name'].lower(), e['key']))
+        # 特例：系统菜单下「LED 配置」(admin/system/leds) 强制排到「计划任务」
+        # (admin/system/crontab) 之后。字数升序下 LED(2字) 会排在计划任务(4字)之前，
+        # 这里把它从原位置移到计划任务紧后面，其余项保持字数升序。
+        if top == 'system':
+            led = next((e for e in items if e['key'] == 'admin/system/leds'), None)
+            cron = next((e for e in items if e['key'] == 'admin/system/crontab'), None)
+            if led and cron:
+                items.remove(led)
+                items.insert(items.index(cron) + 1, led)
         if not items:
             continue
         # 用连续 order：1,2,3...（同一 top 跨文件统一）
