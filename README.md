@@ -10,8 +10,8 @@
 | F7005MV3 | `configs/zte_f7005mv3.config` | `zte_f7005mv3` |
 | G7615AV5 | `configs/zte_g7615av5.config` | `zte_g7615av5` |
 | G7715V5 | `configs/zte_g7715v5.config` | `zte_g7715v5` |
-| G7615V1 | `configs/zte_g7615.config` | `zte_g7615`（ZX279132 四核方案，MT7916 无线，电信 FTTR） |
-| HX5-FM1Pro | `configs/zte_hx5_fm1pro.config` | `zte_hx5_fm1pro`（ZX279132 四核方案，MT7916 无线，移动 FTTR） |
+| G7615V1 | `configs/zte_g7615.config` | `zte_g7615`（ZX279132 四核，MT7916 无线，电信 FTTR） |
+| HX5-FM1Pro | `configs/zte_hx5_fm1pro.config` | `zte_hx5_fm1pro`（ZX279132 四核，MT7916 无线，移动 FTTR） |
 
 ## 固件内容（对齐本地 20261215 配置）
 
