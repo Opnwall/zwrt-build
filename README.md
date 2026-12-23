@@ -13,7 +13,7 @@
 | G7615V1 | `configs/zte_g7615.config` | `zte_g7615`（ZX279132 四核，MT7916 无线，电信 FTTR） |
 | HX5-FM1Pro | `configs/zte_hx5_fm1pro.config` | `zte_hx5_fm1pro`（ZX279132 四核，MT7916 无线，移动 FTTR） |
 
-## 固件内容（对齐本地 20261215 配置）
+## 固件内容
 
 - **prism**：mihomo `v1.19.34-zxsec.5` + sing-box `v1.14.8-zxsec.2` 双核（均为 ZTE ZXSEC 硬件加速版），预置 metacubexd UI（161 文件，免联网）
 - **easytier**：2.7.1（版本锁定 + init 修复）
@@ -54,7 +54,7 @@
 2. 工作流用 `matrix` **并行编译 6 台设备**，每台独立 ccache 缓存。
 3. 编译完成后到 **Releases** 下载对应设备的固件，每个设备目录内含 `SHA256_MANIFEST.txt`。
 
-工作流也配置了**每天 02:00（北京时间）自动编译**（cron `0 18 * * *`，UTC），会自动同步 `fxfall/ZWRT@next` 最新代码。**Releases 只保留最近 3 次编译成果**，更早的会自动清理。
+工作流配置为**每天 02:00（北京时间）自动编译**（cron `0 18 * * *`，UTC），会自动同步 `fxfall/ZWRT@next` 最新代码。**Releases 只保留最近 3 次编译成果**，更早的会自动清理。
 
 ## 刷机前校验
 
