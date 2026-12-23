@@ -4,7 +4,7 @@
 
 ## 设备
 
-| 设备 | 配置文件 | DEVICE 符号 |
+| 设备 | 配置文件 | 设备符号 |
 | --- | --- | --- |
 | SG350H | `configs/star_sg350h.config` | `star_sg350h` |
 | F7005MV3 | `configs/zte_f7005mv3.config` | `zte_f7005mv3` |
