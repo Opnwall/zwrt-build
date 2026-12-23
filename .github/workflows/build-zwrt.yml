@@ -11,10 +11,10 @@ on:
         description: "编译成功后发布到 GitHub Release"
         type: boolean
         default: true
-  # 每天 02:00（北京时间）自动同步 fxfall/ZWRT@next 并编译 6 台
-  # GitHub Actions cron 使用 UTC，北京时间 02:00 = UTC 前一日 18:00
+  # 每天 00:00（北京时间）自动同步 fxfall/ZWRT@next 并编译 6 台
+  # GitHub Actions cron 使用 UTC，北京时间 00:00 = UTC 前一日 16:00
   schedule:
-    - cron: "0 18 * * *"
+    - cron: "0 16 * * *"
 
 permissions:
   contents: write
