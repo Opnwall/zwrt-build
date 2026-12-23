@@ -1,0 +1,32 @@
+#!/bin/sh
+# Runs after wifi config. The boot service commits successful UCI defaults.
+[ "$(cat /tmp/sysinfo/board_name)" = "zte,hx5-fm1pro" ] || exit 0
+
+set_default_option() {
+	local current
+	current="$(uci -q get "$1")"
+	[ -n "$current" ] || uci set "$1=$2"
+}
+
+# ZMesh can reconfigure the primary APs later. Avoid automatic FT negotiation.
+if uci -q get zmesh.global >/dev/null; then
+	set_default_option zmesh.global.roam_11k 1 || exit 1
+	set_default_option zmesh.global.roam_11v 1 || exit 1
+	case "$(uci -q get zmesh.global.roam_11r)" in
+		''|auto) uci set zmesh.global.roam_11r=0 || exit 1 ;;
+	esac
+fi
+
+for radio in radio0 radio1; do
+	ap="wireless.default_$radio"
+	[ "$(uci -q get "$ap")" = wifi-iface ] || continue
+	[ "$(uci -q get "$ap.device")" = "$radio" ] || continue
+	[ "$(uci -q get "$ap.mode")" = ap ] || continue
+	set_default_option "$ap.ieee80211k" "$(uci -q get zmesh.global.roam_11k || echo 1)" || exit 1
+	k="$(uci -q get "$ap.ieee80211k")" || exit 1
+	set_default_option "$ap.rrm_neighbor_report" "$k" || exit 1
+	set_default_option "$ap.rrm_beacon_report" "$k" || exit 1
+	set_default_option "$ap.bss_transition" "$(uci -q get zmesh.global.roam_11v || echo 1)" || exit 1
+	set_default_option "$ap.ieee80211r" 0 || exit 1
+done
+exit 0

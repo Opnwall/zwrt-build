@@ -79,14 +79,9 @@ jobs:
           echo "date=${DATE}" >> "$GITHUB_OUTPUT"
           echo "tag=zwrt-${DATE}-${SHA}" >> "$GITHUB_OUTPUT"
 
-      - name: Apply HX5-FM1Pro prod-single-104 patch
+      - name: Install HX5 roaming defaults
         if: matrix.device == 'zte_hx5_fm1pro'
-        run: |
-          git -C zwrt apply --check ../patches/hx5/prod-single-104.patch
-          git -C zwrt apply ../patches/hx5/prod-single-104.patch
-          sh -n zwrt/target/linux/zte/base-files/lib/upgrade/platform.sh
-          sh -n zwrt/package/base-files/files/sbin/sysupgrade
-          sh -n zwrt/scripts/sysupgrade-tar.sh
+        run: install -Dm755 patches/hx5/99-zz-hx5-roaming zwrt/target/linux/zte/base-files/etc/uci-defaults/99-zz-hx5-roaming
 
       # 必须在 git clone 之后恢复缓存，否则非空 zwrt/ 目录会导致 git clone 失败
       # 每台设备独立 ccache 缓存，避免 matrix 并行时互相覆盖
@@ -186,11 +181,9 @@ jobs:
             CCACHE_DIR="$PWD/.ccache" ccache -s || true
           fi
 
-      - name: Verify HX5-FM1Pro R3 package before publishing
+      - name: Verify HX5 roaming defaults
         if: matrix.device == 'zte_hx5_fm1pro'
-        run: |
-          sudo apt-get install -y u-boot-tools
-          python3 patches/hx5/verify.py zwrt/bin/targets/zte/zx279133/*-zte_hx5_fm1pro-squashfs-sysupgrade.bin
+        run: python3 patches/hx5/verify.py zwrt/bin/targets/zte/zx279133/*-zte_hx5_fm1pro-squashfs-sysupgrade.bin
 
       - name: Collect artifacts
         env:
@@ -276,7 +269,6 @@ jobs:
             - 源码：`fxfall/ZWRT@next` (${{ steps.meta.outputs.sha }})
             - 设备：SG350H / F7005MV3 / G7615AV5 / G7715V5 / G7615V1 / HX5-FM1Pro
             - 插件：prism（mihomo + sing-box ZXSEC 双核）、easytier 2.7.1、猫饭主题 1.3.2（含主页修订）、ZTE NPU 硬件 SQM v5、在线主机卡片 1.0.2、ZMesh 跨平台组网、CPU 调频、ACME、DDNS、UPnP
-            - **HX5-FM1Pro 仅适用 prod-single-104 双 UBI 布局**。从兼容 R3 的系统升级请勾选「保留配置」，校验失败请停止。原厂及 40 MiB 内核单 UBI 设备不可直刷。
             - 每个设备目录内含 `SHA256_MANIFEST.txt`，刷机前请校验
 
             > 固件由 GitHub Actions 自动编译，插件版本对齐本地 20261215 配置。仅保留最近 3 次编译成果。
