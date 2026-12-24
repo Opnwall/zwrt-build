@@ -56,9 +56,16 @@ jobs:
           df -h
 
       - name: Install build dependencies
+        timeout-minutes: 20
         run: |
-          sudo apt-get update -y
-          sudo apt-get install -y \
+          # 限制 apt 单次请求超时并重试，避免 runner 偶发 apt 源卡死导致整个 job 挂起数小时
+          APT_OPTS="-o Acquire::Retries=3 -o Acquire::http::Timeout=30 -o Acquire::https::Timeout=30"
+          for i in 1 2 3; do
+            sudo apt-get update -y $APT_OPTS && break
+            echo "apt-get update 第 $i 次失败，重试"
+            sleep 10
+          done
+          sudo apt-get install -y $APT_OPTS \
             ack antlr3 asciidoc autoconf automake autopoint binutils bison build-essential \
             bzip2 ccache clang cmake cpio curl device-tree-compiler file flex gawk gettext \
             gcc-multilib g++-multilib git gperf haveged help2man intltool \
