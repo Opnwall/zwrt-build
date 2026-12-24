@@ -17,7 +17,7 @@
 
 - **prism**：mihomo `v1.19.34-zxsec.5` + sing-box `v1.14.8-zxsec.2` 双核（均为 ZTE ZXSEC 硬件加速版），预置 metacubexd UI（161 文件，免联网）
 - **easytier**：2.7.2（内置官方 v2.7.2 aarch64 二进制 `easytier-core` / `easytier-cli` / `easytier-web-embed` + init 修复）
-- **猫饭主题**：每次开启自动编译时从 [huladabang/luci-theme-maofan](https://github.com/huladabang/luci-theme-maofan) 拉取**最新 Release**，解包其官方 ipk（`luci-app-maofan` / `luci-theme-maofan` / `maofan-data`）与 `maofan-stun-linux-arm64`；**不再集成本地主题源码与主页修订补丁**
+- **猫饭主题**：每次开启自动编译时从 [huladabang/luci-theme-maofan](https://github.com/huladabang/luci-theme-maofan) 拉取**最新 Release**，解包其官方 ipk（`luci-app-maofan` / `luci-theme-maofan` / `maofan-data`）与 `maofan-stun-linux-arm64`
 - **ACME**：含 DNS-01 / Cloudflare 泛域名 + 中文语言包（`luci-i18n-acme-zh-cn`）
 - **DDNS**：含 Cloudflare API v4 + 中文语言包（`luci-i18n-ddns-zh-cn`）
 - **ZTE NPU 硬件 SQM v5**：`luci-app-zte-sqm` 2.2.0 + `sqm-npu-policy`（上游 `package/zte/` 自带）
