@@ -41,7 +41,15 @@ def squashfs_from_root(root):
 
 
 with tarfile.open(sys.argv[1], "r:") as image:
-    root = image.extractfile("sysupgrade-zte_hx5_fm1pro/root").read()
+    # BOARD_NAME 在上游可能用下划线或短横线（zte_hx5_fm1pro / zte_hx5-fm1pro），
+    # 不硬编码目录名，按 sysupgrade-*/root 匹配。
+    roots = [
+        m for m in image.getmembers()
+        if m.isfile() and m.name.startswith("sysupgrade-") and m.name.endswith("/root")
+    ]
+    if len(roots) != 1:
+        sys.exit(f"expected one sysupgrade-*/root in tar, found {[m.name for m in roots]}")
+    root = image.extractfile(roots[0]).read()
 
 sqfs = squashfs_from_root(root)
 
