@@ -116,7 +116,7 @@ jobs:
         run: |
           echo "===== 安装本地定制包 ====="
           # 猫饭主题已由前一步从上游最新 Release 自动解包到 package/maofan，不再集成本地补丁
-          # easytier 2.7.1（内置官方 aarch64 二进制）+ 在线主机卡片
+          # easytier 2.7.2（内置官方 aarch64 二进制）+ 在线主机卡片
           mkdir -p package/custom
           cp -a ../package/custom/luci-app-easytier package/custom/
           cp -a ../package/custom/luci-app-online-hosts package/custom/
@@ -278,7 +278,7 @@ jobs:
 
             - 源码：`fxfall/ZWRT@next` (${{ steps.meta.outputs.sha }})
             - 设备：SG350H / F7005MV3 / G7615AV5 / G7715V5 / G7615V1 / HX5-FM1Pro
-            - 插件：prism（mihomo + sing-box ZXSEC 双核）、easytier 2.7.1（官方内置二进制）、猫饭主题（每次编译拉取上游最新 Release，无本地补丁）、ZTE NPU 硬件 SQM v5、在线主机卡片 1.0.2、ZMesh 跨平台组网、CPU 调频、ACME、DDNS、UPnP
+            - 插件：prism（mihomo + sing-box ZXSEC 双核）、easytier 2.7.2（官方内置二进制）、猫饭主题（每次编译拉取上游最新 Release，无本地补丁）、ZTE NPU 硬件 SQM v5、在线主机卡片 1.0.2、ZMesh 跨平台组网、CPU 调频、ACME、DDNS、UPnP
             - 每个设备目录内含 `SHA256_MANIFEST.txt`，刷机前请校验
 
             > 固件由 GitHub Actions 自动编译，插件版本对齐本地 20261215 配置。仅保留最近 3 次编译成果。

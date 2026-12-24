@@ -16,7 +16,7 @@
 ## 固件内容
 
 - **prism**：mihomo `v1.19.34-zxsec.5` + sing-box `v1.14.8-zxsec.2` 双核（均为 ZTE ZXSEC 硬件加速版），预置 metacubexd UI（161 文件，免联网）
-- **easytier**：2.7.1（内置官方 v2.7.1 aarch64 二进制 `easytier-core` / `easytier-cli` / `easytier-web-embed` + init 修复）
+- **easytier**：2.7.2（内置官方 v2.7.2 aarch64 二进制 `easytier-core` / `easytier-cli` / `easytier-web-embed` + init 修复）
 - **猫饭主题**：每次开启自动编译时从 [huladabang/luci-theme-maofan](https://github.com/huladabang/luci-theme-maofan) 拉取**最新 Release**，解包其官方 ipk（`luci-app-maofan` / `luci-theme-maofan` / `maofan-data`）与 `maofan-stun-linux-arm64`；**不再集成本地主题源码与主页修订补丁**
 - **ACME**：含 DNS-01 / Cloudflare 泛域名 + 中文语言包（`luci-i18n-acme-zh-cn`）
 - **DDNS**：含 Cloudflare API v4 + 中文语言包（`luci-i18n-ddns-zh-cn`）
@@ -39,7 +39,7 @@
 │   └── sort_menus.py                 # 四大菜单按中文名少到多排序
 ├── package/                          # 第三方定制包（编译前覆盖进 ZWRT 源码树）
 │   ├── custom/
-│   │   ├── luci-app-easytier/        # easytier 2.7.1（内置官方二进制）+ init 修复
+│   │   ├── luci-app-easytier/        # easytier 2.7.2（内置官方二进制）+ init 修复
 │   │   └── luci-app-online-hosts/    # 在线主机卡片 1.0.2
 │   └── fxfall/luci-app-prism/        # prism 整包（内核二进制 + UI + Makefile）
 ├── .github/workflows/build-zwrt.yml  # matrix 编译工作流
