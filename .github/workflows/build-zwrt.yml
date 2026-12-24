@@ -86,6 +86,13 @@ jobs:
           echo "date=${DATE}" >> "$GITHUB_OUTPUT"
           echo "tag=zwrt-${DATE}-${SHA}" >> "$GITHUB_OUTPUT"
 
+      - name: Download latest MaoFan release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "===== 从 huladabang/luci-theme-maofan 下载最新 Release ====="
+          python3 scripts/install_maofan_release.py zwrt
+
       - name: Install HX5 roaming defaults
         if: matrix.device == 'zte_hx5_fm1pro'
         run: install -Dm755 patches/hx5/99-zz-hx5-roaming zwrt/target/linux/zte/base-files/etc/uci-defaults/99-zz-hx5-roaming
@@ -104,28 +111,24 @@ jobs:
             zwrt-ccache-${{ matrix.device }}-${{ hashFiles('configs/**', 'package/**', 'scripts/**') }}-
             zwrt-ccache-${{ matrix.device }}-
 
-      - name: Install custom packages (maofan / easytier / prism / online-hosts)
+      - name: Install custom packages (easytier / prism / online-hosts)
         working-directory: zwrt
         run: |
           echo "===== 安装本地定制包 ====="
-          # 猫饭主题 1.3.2（上游 b462e42b 原版；home-revisions 在 postinst 应用本地修订）
-          mkdir -p package/maofan
-          cp -a ../package/maofan/. package/maofan/
-          # easytier 2.7.1（含 init 修复）+ 猫饭主页修订包 + 在线主机卡片
+          # 猫饭主题已由前一步从上游最新 Release 自动解包到 package/maofan，不再集成本地补丁
+          # easytier 2.7.1（内置官方 aarch64 二进制）+ 在线主机卡片
           mkdir -p package/custom
           cp -a ../package/custom/luci-app-easytier package/custom/
-          cp -a ../package/custom/luci-app-maofan-home-revisions package/custom/
           cp -a ../package/custom/luci-app-online-hosts package/custom/
           # prism 整包覆盖：内核二进制(mihomo/sing-box ZXSEC 版) + 161 文件 metacubexd UI + Makefile install 段
           rm -rf package/fxfall/luci-app-prism
           cp -a ../package/fxfall/luci-app-prism package/fxfall/
           # 校验关键文件
-          echo "--- 内核版本 ---"
+          echo "--- 猫饭主题包 ---"
+          grep -H '^PKG_VERSION' package/maofan/*/Makefile
+          echo "--- easytier 版本 ---"
           grep -i VERSION ../package/custom/luci-app-easytier/version.mk
-          echo "--- 主题 JS 哈希（应为上游 1.3.2 原版，与 home-revisions supported.sha256 对应）---"
-          sha256sum package/maofan/luci-app-maofan/htdocs/luci-static/resources/maofan/dashboard.js \
-                    package/maofan/luci-app-maofan/htdocs/luci-static/resources/maofan/overlays.js \
-                    package/maofan/maofan-data/root/usr/share/maofan/snapshot.uc
+          ls -lh package/custom/luci-app-easytier/easytier/files/
           echo "--- prism 内核 ---"
           ls -lh package/fxfall/luci-app-prism/root/etc/prism/core/
           echo "--- UI 文件数 ---"
@@ -162,7 +165,7 @@ jobs:
           # defconfig 会补齐依赖；acme-acmesh-dnsapi 需确保不被清掉
           make defconfig
           echo "--- 关键插件校验 ---"
-          grep -E '^CONFIG_PACKAGE_(acme-acmesh-dnsapi|luci-app-prism|luci-app-maofan-home-revisions|easytier|luci-app-zte-sqm|sqm-npu-policy|luci-app-online-hosts|luci-app-zmesh|zmeshd|zmesh-ctl|cpufreq|luci-app-cpufreq)=' .config || true
+          grep -E '^CONFIG_PACKAGE_(acme-acmesh-dnsapi|luci-app-prism|maofan-data|maofan-stun|luci-app-maofan|luci-theme-maofan|easytier|luci-app-zte-sqm|sqm-npu-policy|luci-app-online-hosts|luci-app-zmesh|zmeshd|zmesh-ctl|cpufreq|luci-app-cpufreq)=' .config || true
           echo "--- 中文语言包校验（ACME / DDNS / UPnP）---"
           grep -E '^CONFIG_PACKAGE_luci-i18n-(acme|ddns|upnp)-zh-cn=' .config || true
           echo "--- 设备符号校验 ---"
@@ -275,7 +278,7 @@ jobs:
 
             - 源码：`fxfall/ZWRT@next` (${{ steps.meta.outputs.sha }})
             - 设备：SG350H / F7005MV3 / G7615AV5 / G7715V5 / G7615V1 / HX5-FM1Pro
-            - 插件：prism（mihomo + sing-box ZXSEC 双核）、easytier 2.7.1、猫饭主题 1.3.2（含主页修订）、ZTE NPU 硬件 SQM v5、在线主机卡片 1.0.2、ZMesh 跨平台组网、CPU 调频、ACME、DDNS、UPnP
+            - 插件：prism（mihomo + sing-box ZXSEC 双核）、easytier 2.7.1（官方内置二进制）、猫饭主题（每次编译拉取上游最新 Release，无本地补丁）、ZTE NPU 硬件 SQM v5、在线主机卡片 1.0.2、ZMesh 跨平台组网、CPU 调频、ACME、DDNS、UPnP
             - 每个设备目录内含 `SHA256_MANIFEST.txt`，刷机前请校验
 
             > 固件由 GitHub Actions 自动编译，插件版本对齐本地 20261215 配置。仅保留最近 3 次编译成果。

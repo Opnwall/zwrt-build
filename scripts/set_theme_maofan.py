@@ -36,7 +36,7 @@ print("[1] pon-onus.mk 默认包集")
 sub_once('target/linux/zte/image/pon-onus.mk',
          'luci-base luci-mod-admin-full luci-app-firewall luci-theme-bootstrap luci-theme-design \\\n',
          'luci-base luci-mod-admin-full luci-app-firewall luci-theme-bootstrap \\\n'
-         '\tmaofan-data luci-app-maofan luci-theme-maofan maofan-stun luci-app-maofan-home-revisions \\\n',
+         '\tmaofan-data luci-app-maofan luci-theme-maofan maofan-stun \\\n',
          'pon-onus.mk 去 design 加猫饭')
 
 # 2. routers.mk: 默认包集去 luci-theme-design，加猫饭主题包
@@ -44,7 +44,7 @@ print("[2] routers.mk 默认包集")
 sub_once('target/linux/zte/image/routers.mk',
          'luci-base luci-mod-admin-full luci-app-firewall luci-theme-bootstrap luci-theme-design \\\n',
          'luci-base luci-mod-admin-full luci-app-firewall luci-theme-bootstrap \\\n'
-         '\tmaofan-data luci-app-maofan luci-theme-maofan maofan-stun luci-app-maofan-home-revisions \\\n',
+         '\tmaofan-data luci-app-maofan luci-theme-maofan maofan-stun \\\n',
          'routers.mk 去 design 加猫饭')
 
 # 3. 99-zx279133-theme: design-v1 -> maofan-v1
@@ -87,30 +87,7 @@ if os.path.exists(os.path.join(ROOT, p)):
 else:
     print("  luci config 不存在, 跳过")
 
-# 5. header.ut 缓存标记（猫饭 1.3.2 主页修订依赖）
-print("[5] header.ut 缓存标记")
-p = 'feeds/luci/modules/luci-base/ucode/template/header.ut'
-fp = os.path.join(ROOT, p)
-if os.path.exists(fp):
-    with open(fp, 'rb') as f:
-        raw = f.read()
-    # ucode 预编译字节码含 ESC 字节，文本改写会破坏模板导致 LuCI 500
-    if b'\x1b' in raw:
-        print("  预编译 ucode 字节码模板，跳过（JS 由 home-revisions 安装脚本替换）")
-    else:
-        s = raw.decode('utf-8')
-        if 'maofan-home-revisions-132' in s:
-            print("  已应用, 跳过")
-        else:
-            s = re.sub(r'-maofan-home-revisions-(100|101|120|130)', '', s)
-            m = re.search(r'(luci\.js\?v=[^"<]+)', s)
-            if m:
-                s = s[:m.end(1)] + '-maofan-home-revisions-132' + s[m.end(1):]
-                write(p, s)
-                print("  已加 -maofan-home-revisions-132")
-            else:
-                print("  未找到 luci.js?v= 锚点, 跳过")
-else:
-    print("  header.ut 不存在, 跳过")
+# 猫饭主题改为每次编译拉取上游最新 release，不再打本地主页修订补丁，
+# 因此 header.ut 不再需要 -maofan-home-revisions-* 缓存标记。
 
 print("\n主题切换完成: design -> maofan")
