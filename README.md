@@ -1,6 +1,6 @@
 # ZWRT 自动编译固件（6 设备）
 
-基于 [fxfall/ZWRT `next` 分支](https://github.com/fxfall/ZWRT) + [Issue #269 教程](https://github.com/fxfall/ZWRT/issues/269) 的 GitHub Actions 自动编译仓库。
+基于 [fxfall/ZWRT `next` 分支](https://github.com/fxfall/ZWRT) + [Issue #269 教程](https://github.com/fxfall/ZWRT/issues/269) 的自动编译仓库。
 
 ## 设备
 
